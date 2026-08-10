@@ -1,0 +1,32 @@
+package main
+
+import "sf/io"
+
+class Robot {
+    var name: String
+    var speed: Int = 100
+
+    func new(name: String) -> Robot {
+        return Robot{ name: name }
+    }
+
+    func run() {
+        io.println("${name} is flying at ${speed} km/h")
+    }
+
+    func accelerate(boost: Int) {
+        speed += boost
+        io.println("${name} accelerated! New speed: ${speed} km/h")
+    }
+}
+
+func main() {
+    let r = Robot.new("SpeedFly-1")
+    r.run()
+    r.accelerate(50)
+
+    // Concurrency bawaan
+    wing {
+        io.println("⚡ [Wing] Berjalan paralel tanpa library tambahan")
+    }
+}

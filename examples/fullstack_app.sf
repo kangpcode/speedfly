@@ -1,0 +1,76 @@
+package main
+
+import "sf/http"
+import "sf/json"
+import "sf/db"
+import "sf/ui"
+import "sf/io"
+
+component TaskDashboard(totalTasks: Int, appName: String) {
+    build() -> Element {
+        return Column {
+            Text("🚀 ${appName} — Fullstack Engine").bold()
+            Text("Power of Java OOP + Speed & Concurrency of Go").muted()
+            Row {
+                Box {
+                    Text("Total Tasks: ${totalTasks}").bold()
+                }
+                Box {
+                    Text("Server Status: Online (100%)").bold()
+                }
+            }
+            Row {
+                Button("+ Tambah Task Baru")
+                Button("🔄 Refresh Data")
+            }
+        }
+    }
+}
+
+func main() {
+    let app = http.new()
+    let tasks_db = db.collection("tasks")
+
+    // Seed initial data if empty
+    if (tasks_db.count() == 0) {
+        tasks_db.insert({"title": "Design SpeedFly LLVM Compiler", "status": "In Progress"})
+        tasks_db.insert({"title": "Build Reactive Fullstack Web Engine", "status": "Completed"})
+        tasks_db.insert({"title": "Deploy Microservice Cluster", "status": "Pending"})
+    }
+
+    // 1. SSR Web Page Route
+    app.get("/", func(req, res) {
+        let view = TaskDashboard(tasks_db.count(), "SpeedFly Fullstack")
+        let html_page = ui.render(view, "SpeedFly Fullstack Dashboard")
+        res.html(html_page)
+    })
+
+    // 2. REST API: Get all tasks
+    app.get("/api/tasks", func(req, res) {
+        res.json({
+            "count": tasks_db.count(),
+            "data": tasks_db.all()
+        })
+    })
+
+    // 3. REST API: Create task
+    app.post("/api/tasks", func(req, res) {
+        let body = req.json()
+        let new_task = tasks_db.insert({
+            "title": body.title,
+            "status": "Pending"
+        })
+        res.status(201).json({
+            "message": "Task created successfully",
+            "task": new_task
+        })
+    })
+
+    io.println("==================================================")
+    io.println(" 🌐 SpeedFly Fullstack Application Running!")
+    io.println(" Web UI:  http://localhost:3000/")
+    io.println(" REST API: http://localhost:3000/api/tasks")
+    io.println("==================================================")
+
+    app.listen(3000)
+}

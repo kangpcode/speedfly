@@ -1,0 +1,13 @@
+package main
+
+import "sf/io"
+
+func main() {
+    let name: String = "Developer"
+    let language: String = "SpeedFly"
+
+    io.println("==========================================")
+    io.println(" Welcome to ${language} Programming Language! 🚀")
+    io.println(" Hello, ${name}! Fly Fast, Build Simple.")
+    io.println("==========================================")
+}

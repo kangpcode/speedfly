@@ -1,0 +1,30 @@
+package main
+
+import "sf/io"
+import "sf/time"
+
+func worker(id: Int, ch: flow<String>) {
+    time.sleep(0.05)
+    ch <- "Hasil kerja dari Wing #${id}"
+}
+
+func main() {
+    io.println("=== SpeedFly Concurrency & Flow Demo ===")
+    let ch = flow.new()
+
+    // Spawn 3 concurrent Wings
+    for (var i = 1; i <= 3; i += 1) {
+        let worker_id = i
+        wing {
+            worker(worker_id, ch)
+        }
+    }
+
+    // Receive messages from flow channel
+    for (var i = 1; i <= 3; i += 1) {
+        let msg = <-ch
+        io.println("Diterima: ${msg}")
+    }
+
+    io.println("Semua Wing selesai dengan sukses! 🚀")
+}

@@ -1,0 +1,88 @@
+package main
+
+import "sf/http"
+import "sf/json"
+import "sf/db"
+import "sf/time"
+import "sf/io"
+
+class Order {
+    var id: String
+    var customer: String
+    var amount: Float
+    var status: String
+
+    func new(customer: String, amount: Float) -> Order {
+        return Order{
+            id: db.uuid(),
+            customer: customer,
+            amount: amount,
+            status: "PENDING"
+        }
+    }
+}
+
+func main() {
+    let app = http.new()
+    let orders_db = db.collection("orders")
+
+    // Middleware: Logger & CORS
+    app.use(func(req, res) {
+        io.println("⚡ [HTTP ${req.method}] ${req.path}")
+    })
+
+    // Health check endpoint
+    app.get("/api/health", func(req, res) {
+        res.json({
+            "status": "healthy",
+            "runtime": "SpeedFly/0.1.0",
+            "active_orders": orders_db.count()
+        })
+    })
+
+    // Get all orders
+    app.get("/api/orders", func(req, res) {
+        res.json({
+            "total": orders_db.count(),
+            "orders": orders_db.all()
+        })
+    })
+
+    // Create new order & trigger background wing worker
+    app.post("/api/orders", func(req, res) {
+        let body = req.json()
+        let order = Order.new(body.customer, body.amount)
+        let saved = orders_db.insert(order)
+
+        // Asynchronous background Wing task (Zero latency for user)
+        wing {
+            time.sleep(0.1)
+            orders_db.update(saved.id, {"status": "CONFIRMED"})
+            io.println("✅ [Wing Worker] Order #${saved.id} confirmed for ${saved.customer}")
+        }
+
+        res.status(201).json({
+            "message": "Order created successfully",
+            "order": saved
+        })
+    })
+
+    // Get order by ID
+    app.get("/api/orders/:id", func(req, res) {
+        let order_id = req.params.id
+        let order = orders_db.find_by_id(order_id)
+        if (order != null) {
+            res.json(order)
+        } else {
+            res.status(404).json({"error": "Order not found", "id": order_id})
+        }
+    })
+
+    io.println("==================================================")
+    io.println(" 🚀 SpeedFly REST API Server Engine")
+    io.println(" Serving at: http://localhost:8080")
+    io.println(" Endpoints: GET /api/health, GET /api/orders, POST /api/orders")
+    io.println("==================================================")
+
+    app.listen(8080)
+}

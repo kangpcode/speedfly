@@ -1,0 +1,30 @@
+package main
+
+import "sf/io"
+
+component CounterApp() {
+    @state var counter: Int = 0
+
+    build() -> Element {
+        return Column {
+            Text("Selamat Datang di SpeedFly UI 🚀").bold()
+            Text("Nilai Counter: ${counter}").muted()
+            Row {
+                Button("+ Tambah Nilai")
+                Button("- Kurangi Nilai")
+            }
+        }
+    }
+}
+
+ui HomeScreen {
+    build() -> Element {
+        return Box {
+            CounterApp()
+        }
+    }
+}
+
+func main() {
+    io.println("SpeedFly UI Definition Loaded.")
+}
